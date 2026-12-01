@@ -1,5 +1,7 @@
 # langchain-kosa8
 
+**[kosa8](https://kosa8.com): Zero Trust cybersecurity infrastructure for AI agents.** Every agent sealed in its own microVM. Every action verified and recorded.
+
 [kosa8 Cloud](https://kosa8.com) sandboxes as a [Deep Agents](https://docs.langchain.com/oss/python/deepagents/sandboxes) backend.
 
 `Kosa8Sandbox` subclasses Deep Agents' `BaseSandbox`. It implements `execute()`, `upload_files()`, `download_files()`, `id` and their async variants against the kosa8 Cloud API. `BaseSandbox` then provides the agent's file tools (`ls`, `read`, `write`, `edit`, `glob`, `grep`) on top of them.
