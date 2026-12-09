@@ -64,6 +64,71 @@ backend.delete_sandbox()
 
 Async code can use `await Kosa8Sandbox.acreate(...)`, `aexecute()`, `aupload_files()`, `adownload_files()` and `adelete_sandbox()`.
 
+## Use with deepagents CLI / provider
+
+[Deep Agents Code](https://github.com/langchain-ai/deepagents) (`dcode`, the `deepagents-code` package) runs an agent's tools in a remote sandbox with `--sandbox <provider>`. It finds third-party sandboxes through the `deepagents_code.sandbox_providers` entry-point group, and this package registers kosa8 there under the name `kosa8`. Install it next to `dcode` (Deep Agents Code needs Python 3.14):
+
+```bash
+dcode install langchain-kosa8 --package        # or, in the app: /install langchain-kosa8 --package
+# or in your own environment:
+pip install "langchain-kosa8[deepagents-code]"
+```
+
+Then:
+
+```bash
+export KOSA8_API_KEY=k8c_live_...
+dcode --sandbox kosa8                      # a new sandbox for the session, deleted when it ends
+dcode --sandbox kosa8 --sandbox-id sbx_... # attach to a sandbox you already have; it is kept
+```
+
+The agent works in `/workspace`. `--sandbox-snapshot-name` is not supported.
+
+Settings come from the environment. Each is also read as `DEEPAGENTS_CODE_<NAME>`, which wins, as for `dcode`'s other providers:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KOSA8_API_KEY` | (required) | kosa8 Cloud API key. Read when a sandbox is first needed. |
+| `KOSA8_CLOUD_URL` | `https://api.kosa8.com` | API address. |
+| `KOSA8_SANDBOX_TEMPLATE` | `python` | Template key. |
+| `KOSA8_SANDBOX_REGION` | org default | Region id. |
+| `KOSA8_SANDBOX_TTL_S` | none | Seconds until kosa8 Cloud deletes the sandbox, as a backstop if the session never cleans up. |
+| `KOSA8_SANDBOX_SLEEP_AFTER_S` | org default | Idle seconds before the sandbox sleeps. |
+
+To make kosa8 the default, or to pass options, use `~/.deepagents/config.toml`. A `[sandboxes.providers.kosa8]` table replaces the entry point, so it names the class:
+
+```toml
+[sandboxes]
+default = "kosa8"   # then `dcode --sandbox` with no value uses kosa8
+
+[sandboxes.providers.kosa8]
+class_path = "langchain_kosa8.provider:Kosa8SandboxProvider"
+working_dir = "/workspace"
+
+[sandboxes.providers.kosa8.params]
+template = "python"
+region = "eu-hel1"
+ttl_s = 14400
+command_timeout = 1800   # default command timeout in seconds
+```
+
+`params` override the environment. They take `template`, `region`, `ttl_s`, `sleep_after_s`, `command_timeout`, and the backend options `workspace`, `persist_dirs`, `shell`, `stream` and `files_api` (see Options below).
+
+The provider is a plain class, so you can also use it from Python:
+
+```python
+from langchain_kosa8 import Kosa8SandboxProvider
+
+provider = Kosa8SandboxProvider()  # KOSA8_API_KEY from the environment
+backend = provider.get_or_create(ttl_s=3600)  # a Kosa8Sandbox
+try:
+    print(backend.execute("echo ok").output)
+finally:
+    provider.delete(sandbox_id=backend.id)
+```
+
+`aget_or_create()` and `adelete()` use the async client. Attaching to a sandbox that does not exist raises Deep Agents Code's `SandboxNotFoundError`; a 402 from kosa8 Cloud raises `Kosa8PaymentRequiredError` with its `upgrade_url`.
+
 ## Options
 
 `Kosa8Sandbox.create()` takes:
