@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-09
+
+- README: Zero Trust tagline and current pricing (Starter free, no card). LICENSE is the plain MIT text so PyPI and GitHub detect it; the scope note moved to NOTICE. No code changes.
+
 ## 0.2.0
 
 - Typed errors from the bundled kosa8 Cloud client: `Kosa8PaymentRequiredError` (402, with `upgrade_url` and `agent_message`), `Kosa8OrgFrozenError` (423), `Kosa8RateLimitError` (429, with `retry_after`), `Kosa8ExecTimeoutError` (an exec cut off by the API's time limit; still a `Kosa8TimeoutError`, so existing handling keeps working) and `Kosa8NotSupportedError` (501). All are exported from `langchain_kosa8`.
