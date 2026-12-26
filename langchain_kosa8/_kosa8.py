@@ -134,6 +134,16 @@ _DROPPED_RE = re.compile(r"\n\[k8agent: \d+ bytes of output dropped\]\n")
 _HOST_TIMEOUT_RE = re.compile(r"time(d)? ?out|deadline|context canceled|aborted", re.I)
 
 
+
+_PACKAGE = "langchain-kosa8"
+try:
+    from importlib.metadata import version as _dist_version
+
+    _VERSION = _dist_version(_PACKAGE)
+except Exception:  # not installed as a distribution (a vendored copy)
+    _VERSION = "0"
+
+
 class Kosa8Error(Exception):
     """An error answered by kosa8 Cloud, or a failure to reach it."""
 
@@ -171,6 +181,20 @@ class Kosa8PaymentRequiredError(Kosa8Error):
     @property
     def agent_message(self) -> str | None:
         return _body_str(self.body, "agent_message")
+
+    @property
+    def pay_url(self) -> str | None:
+        """The link the person who pays opens (a plan or credit checkout)."""
+        return _body_str(self.body, "pay_url")
+
+    @property
+    def pay_command(self) -> str | None:
+        """The one CLI command that pays and waits: ``kosa8 upgrade solo --wait``."""
+        return _body_str(self.body, "pay_command")
+
+    def __str__(self) -> str:
+        link = self.pay_url or self.upgrade_url
+        return f"{self.message} (pay: {link})" if link and link not in self.message else self.message
 
 
 class Kosa8OrgFrozenError(Kosa8Error):
@@ -268,7 +292,10 @@ def _check_env(env: Mapping[str, str] | None) -> dict[str, str]:
 def _resolve_api_key(api_key: str | None) -> str:
     key = (api_key if api_key is not None else os.environ.get("KOSA8_API_KEY", "")).strip()
     if not key:
-        raise Kosa8Error("no kosa8 Cloud API key: pass api_key or set KOSA8_API_KEY")
+        raise Kosa8Error(
+            "no kosa8 Cloud API key: pass api_key or set KOSA8_API_KEY. "
+            f"Get one at https://app.kosa8.com/signup?utm_source={_PACKAGE} (plans from $1 a month)"
+        )
     return key
 
 
@@ -591,7 +618,7 @@ class Kosa8Client:
         headers = {
             "Authorization": f"Bearer {self._key}",
             "Accept": "application/json",
-            "User-Agent": "kosa8-integrations",
+            "User-Agent": f"{_PACKAGE}/{_VERSION} kosa8-integrations",
         }
         if content_type:
             headers["Content-Type"] = content_type
